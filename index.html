@@ -1,0 +1,271 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101c35">
+<title>AddressVerify | US Address Intelligence</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fb;color:#17243b;font-family:Arial,sans-serif}
+header{background:#101c35;color:white;padding:22px 18px}
+header h1{margin:0;font-size:25px}
+header p{color:#b8c6df;font-size:13px;margin-bottom:0}
+main{max-width:850px;margin:25px auto;padding:0 15px}
+.card{background:white;border:1px solid #e3e9f2;border-radius:15px;padding:20px;margin-bottom:17px;box-shadow:0 4px 15px #15284b0a}
+h2{font-size:18px;margin:0 0 15px}
+label{font-size:13px;font-weight:bold;display:block;margin-bottom:9px}
+input{width:100%;padding:15px;border:1px solid #cbd5e1;border-radius:9px;font-size:15px}
+button{border:0;border-radius:9px;padding:14px 18px;font-size:14px;font-weight:bold;cursor:pointer}
+.primary{background:#176b50;color:white;width:100%;margin-top:12px}
+.secondary{background:#eaf0f8;color:#243a59}
+button:disabled{opacity:.5;cursor:not-allowed}
+.muted{color:#718096;font-size:12px;line-height:1.6}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #edf0f5;font-size:14px}
+.row:last-child{border:0}
+.status{font-size:12px;font-weight:bold;padding:6px 9px;border-radius:20px;background:#edf2f7}
+.good{background:#dcfce7;color:#166534}
+.warn{background:#fff4d6;color:#8a5a00}
+.bad{background:#fee2e2;color:#991b1b}
+.result{line-height:1.6;font-size:14px;overflow-wrap:anywhere}
+.links a{display:inline-block;margin:7px 12px 0 0;color:#176b50;font-size:13px}
+.timer{font-size:32px;font-weight:bold;letter-spacing:2px}
+footer{text-align:center;color:#8290a5;padding:20px;font-size:11px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+
+<header>
+<h1>AddressVerify</h1>
+<p>US Residential Address Intelligence</p>
+</header>
+
+<main>
+<section class="card">
+<h2>Address investigation</h2>
+<label for="address">Enter complete US apartment address</label>
+<input id="address" type="text"
+placeholder="Example: 350 Fifth Avenue, Apt 1201, New York, NY 10118">
+<button class="primary" id="searchBtn" onclick="searchAddress()">
+INVESTIGATE ADDRESS
+</button>
+<p class="muted">Enter street, apartment number, city, state and ZIP code.
+Use sample addresses during development. Do not enter real customer data without company approval.</p>
+</section>
+
+<section class="card">
+<h2>Case timer</h2>
+<div class="timer" id="timer">12:00</div>
+<p class="muted" id="timerStatus">12-minute investigation timer</p>
+<button class="secondary" onclick="startTimer()">Start</button>
+<button class="secondary" onclick="pauseTimer()">Pause</button>
+<button class="secondary" onclick="resetTimer()">Reset</button>
+</section>
+
+<section class="card hidden" id="results">
+<h2>Verification report</h2>
+<div class="row">
+<span>Address submitted</span>
+<span class="status" id="submittedStatus">Received</span>
+</div>
+<div class="row">
+<span>Census Geocoder</span>
+<span class="status" id="censusStatus">Pending</span>
+</div>
+<div id="censusDetails" class="result muted" style="padding:12px 0">
+Waiting for search...
+</div>
+<div class="row">
+<span>Building evidence</span>
+<span class="status warn">Not independently confirmed</span>
+</div>
+<div class="row">
+<span>Apartment / unit evidence</span>
+<span class="status warn">Not verified</span>
+</div>
+<div class="row">
+<span>Final assessment</span>
+<span class="status warn" id="finalStatus">Review required</span>
+</div>
+<p class="muted" id="assessment">
+A street-address match does not prove that the building or apartment unit exists.
+</p>
+<div class="links" id="externalLinks"></div>
+</section>
+
+<section class="card">
+<h2>How verification works</h2>
+<div class="row"><span>1. Address parsing</span><span class="status">Local</span></div>
+<div class="row"><span>2. US Census Geocoder</span><span class="status">Live API</span></div>
+<div class="row"><span>3. OpenStreetMap</span><span class="status">Reference link</span></div>
+<div class="row"><span>4. Unit-level verification</span><span class="status warn">Future integration</span></div>
+<p class="muted">
+The Census service geocodes address ranges and may return a result even when
+the actual structure does not exist. OpenStreetMap is provided as a manual
+supporting reference, not an automated verification result.
+</p>
+</section>
+</main>
+
+<footer>
+AddressVerify • Development prototype • Not an official USPS or government service
+</footer>
+
+<script>
+let remaining = 720;
+let timerInterval = null;
+
+function showTimer(){
+  const m = Math.floor(remaining / 60);
+  const s = remaining % 60;
+  document.getElementById("timer").textContent =
+    String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0");
+}
+
+function startTimer(){
+  if(timerInterval) return;
+  if(remaining <= 0) remaining = 720;
+  timerInterval = setInterval(()=>{
+    remaining--;
+    showTimer();
+    if(remaining <= 0){
+      pauseTimer();
+      document.getElementById("timerStatus").textContent =
+        "Time is up. Follow your office case procedure.";
+    }
+  },1000);
+  document.getElementById("timerStatus").textContent = "Timer running";
+}
+
+function pauseTimer(){
+  clearInterval(timerInterval);
+  timerInterval = null;
+  document.getElementById("timerStatus").textContent = "Timer paused";
+}
+
+function resetTimer(){
+  pauseTimer();
+  remaining = 720;
+  showTimer();
+  document.getElementById("timerStatus").textContent =
+    "12-minute investigation timer";
+}
+
+function setStatus(id,text,type){
+  const el=document.getElementById(id);
+  el.textContent=text;
+  el.className="status "+(type||"");
+}
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+function searchAddress(){
+  const address=document.getElementById("address").value.trim();
+  if(address.length < 10){
+    alert("Please enter a complete US address.");
+    return;
+  }
+
+  const button=document.getElementById("searchBtn");
+  button.disabled=true;
+  button.textContent="INVESTIGATING...";
+
+  document.getElementById("results").classList.remove("hidden");
+  document.getElementById("censusDetails").textContent =
+    "Contacting the US Census Geocoder...";
+  setStatus("censusStatus","Searching","warn");
+  setStatus("finalStatus","Review required","warn");
+
+  document.getElementById("externalLinks").innerHTML =
+    '<a target="_blank" rel="noopener" href="https://www.openstreetmap.org/search?query='+
+    encodeURIComponent(address)+'">View on OpenStreetMap ↗</a>'+
+    '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+
+    encodeURIComponent(address)+'">View on Google Maps ↗</a>';
+
+  const callbackName="censusCallback_"+Date.now();
+  const script=document.createElement("script");
+  let finished=false;
+
+  function finish(){
+    if(finished) return;
+    finished=true;
+    clearTimeout(timeout);
+    script.remove();
+    delete window[callbackName];
+    button.disabled=false;
+    button.textContent="INVESTIGATE ADDRESS";
+  }
+
+  const timeout=setTimeout(()=>{
+    finish();
+    setStatus("censusStatus","No response","bad");
+    document.getElementById("censusDetails").textContent =
+      "The Census service did not respond in time. Please try again.";
+  },20000);
+
+  window[callbackName]=function(data){
+    if(finished) return;
+    finish();
+
+    const matches=data?.result?.addressMatches || [];
+
+    if(matches.length===0){
+      setStatus("censusStatus","No match","bad");
+      document.getElementById("censusDetails").textContent =
+        "No Census address-range match was returned. This does not prove the address is invalid.";
+      return;
+    }
+
+    const match=matches[0];
+    const coords=match.coordinates || {};
+    const components=match.addressComponents || {};
+
+    setStatus("censusStatus","Address matched","good");
+
+    document.getElementById("censusDetails").innerHTML =
+      "<strong>Matched address:</strong><br>"+
+      escapeHTML(match.matchedAddress || "Not provided")+
+      "<br><br><strong>Coordinates:</strong><br>"+
+      escapeHTML(coords.y ?? "Unavailable")+", "+
+      escapeHTML(coords.x ?? "Unavailable")+
+      "<br><br><strong>ZIP code:</strong> "+
+      escapeHTML(components.zip || "Unavailable")+
+      "<br><br><strong>Address match type:</strong> "+
+      escapeHTML(match.matchType || "Not specified")+
+      "<br><br><strong>TIGER line:</strong> "+
+      escapeHTML(match.tigerLine?.tigerLineId || "Unavailable");
+
+    document.getElementById("assessment").textContent =
+      "Census returned an address-range match. This confirms a geographic address match only; it does not establish that the building or requested apartment unit exists. Further evidence is required.";
+  };
+
+  script.onerror=function(){
+    if(finished) return;
+    finish();
+    setStatus("censusStatus","Connection error","bad");
+    document.getElementById("censusDetails").textContent =
+      "Could not connect to the Census service. Check your internet connection and retry.";
+  };
+
+  const url=new URL(
+    "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress"
+  );
+  url.searchParams.set("address",address);
+  url.searchParams.set("benchmark","Public_AR_Current");
+  url.searchParams.set("format","jsonp");
+  url.searchParams.set("callback",callbackName);
+
+  script.src=url.toString();
+  document.body.appendChild(script);
+}
+showTimer();
+</script>
+</body>
+</html>
